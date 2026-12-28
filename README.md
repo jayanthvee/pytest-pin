@@ -7,7 +7,7 @@
 Pin the contract tests that matter. Any PR that weakens, skips, deletes, or renames a pinned test fails CI — while new tests and formatting stay green.
 
 [![CI](https://github.com/jayanthvee/pytest-pin/actions/workflows/ci.yml/badge.svg)](https://github.com/jayanthvee/pytest-pin/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/pytest-pin.svg)](https://pypi.org/project/pytest-pin/)
+[![PyPI](https://img.shields.io/pypi/v/pytest-pin)](https://pypi.org/project/pytest-pin/)
 [![Python 3.10–3.14](https://img.shields.io/badge/python-3.10%20%E2%80%93%203.14-blue.svg)](https://www.python.org/)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0%20(stdlib)-brightgreen.svg)](#how-it-works)
 [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey.svg)](LICENSE)
