@@ -2,53 +2,49 @@
 
 # pytest-pin
 
-**Pin selected `pytest` functions by normalized AST hash — fail CI when a coding agent weakens, skips, deletes, or renames them.**
+### Stop coding agents from editing tests to make CI pass.
+
+Pin the contract tests that matter. Any PR that weakens, skips, deletes, or renames a pinned test fails CI — while new tests and formatting stay green.
 
 [![CI](https://github.com/jayanthvee/pytest-pin/actions/workflows/ci.yml/badge.svg)](https://github.com/jayanthvee/pytest-pin/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/pytest-pin.svg)](https://pypi.org/project/pytest-pin/)
 [![Python 3.10–3.14](https://img.shields.io/badge/python-3.10%20%E2%80%93%203.14-blue.svg)](https://www.python.org/)
-[![Dependencies: 0](https://img.shields.io/badge/dependencies-0%20(stdlib)-brightgreen.svg)](#how-ast-fingerprinting-works)
+[![Dependencies: 0](https://img.shields.io/badge/dependencies-0%20(stdlib)-brightgreen.svg)](#how-it-works)
 [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey.svg)](LICENSE)
 
-<sub>Works with <b>Claude Code</b> · <b>Cursor</b> · <b>Codex</b> · <b>GitHub Actions</b></sub>
+<sub>Built for <b>Claude Code</b> · <b>Cursor</b> · <b>Codex</b> · <b>GitHub Actions</b></sub>
 
 <br>
 
-![pytest-pin verbatim demo](https://raw.githubusercontent.com/jayanthvee/pytest-pin/main/assets/demo.gif)
+![pytest-pin demo](https://raw.githubusercontent.com/jayanthvee/pytest-pin/main/assets/demo.gif)
 
 </div>
 
 ---
 
-## Install in 10 seconds
-
-```bash
-pip install pytest-pin
-
-# Pin the specific contract tests that matter (not all of tests/)
-pytest-pin pin tests/test_billing.py::test_refund_contract --reason "refunds cannot go negative"
-pytest-pin pin tests/test_auth.py::TestTenantIsolation::test_cross_tenant_denied
-
-# Verify locally or against origin/main
-pytest-pin check
-pytest-pin check --manifest-ref origin/main
-```
-
-> **Parametrized tests:** strip the `[case]` suffix pytest prints and pin the base function (`tests/test_x.py::test_fn`).
-
-## What it catches vs. what stays green
+## Fails CI vs. stays green
 
 | Fails CI (`exit 1`) | Stays green (`exit 0`) |
 |---|---|
-| Editing an assertion, body, signature, or decorator on a pinned test | Adding new unpinned tests in the same file |
+| Weakening an assertion, body, signature, or decorator on a pinned test | Adding new unpinned tests in the same file |
 | Adding `@pytest.mark.skip`, `@pytest.mark.xfail`, or `pytestmark` skip | Running `ruff format` / `black` or editing comments |
 | Deleting, renaming, or `git mv`-moving a pinned test | Editing unpinned tests in the same file |
-| Shadowing or rebinding a pinned name (`if True: def test_x`, `del`, `:=`) | Reflowing docstrings or moving lines up/down |
+| Shadowing or rebinding a pinned name (`if True: def test_x`, `del`, `:=`) | Moving lines up/down or reflowing docstrings |
 | Editing `.pytest-pin.json` inside a PR (ignored under `--manifest-ref origin/main`) | Updating `.pytest-pin.json` via a `CODEOWNERS`-reviewed PR |
+
+## Quickstart
+
+```bash
+pip install pytest-pin
+pytest-pin pin tests/test_billing.py::test_refund_contract --reason "refunds cannot go negative"
+pytest-pin check
+```
+
+<sub>Parametrized tests: strip the `[case]` suffix pytest prints and pin the base function (`tests/test_x.py::test_fn`). Commit `.pytest-pin.json` to `main`.</sub>
 
 ## GitHub Action
 
-Add `.github/workflows/pytest-pin.yml`:
+Drop `.github/workflows/pytest-pin.yml` in your repo:
 
 ```yaml
 name: pytest-pin
@@ -68,32 +64,31 @@ jobs:
           manifest-ref: origin/${{ github.base_ref }}
 ```
 
-- **Zero dependencies:** runs isolated (`python -I`) directly from the pinned Action — no `pip install`.
-- **Trusted base manifest:** reads `.pytest-pin.json` from `origin/<base_ref>`, so a PR cannot waive itself. Protect `.pytest-pin.json`, `.github/workflows/`, and `.github/CODEOWNERS` with [`CODEOWNERS`](.github/CODEOWNERS.example) + branch protection.
+Runs isolated (`python -I`) with **zero dependencies** and reads `.pytest-pin.json` from `origin/<base_ref>`, so no PR can waive itself. Protect `.pytest-pin.json`, `.github/workflows/`, and `.github/CODEOWNERS` with [`CODEOWNERS`](.github/CODEOWNERS.example) + branch protection.
 
-### Updating a pinned test intentionally
-
-1. Open one PR with the test change and updated `.pytest-pin.json` (`pytest-pin pin <target>`).
-2. `pin-check` stays **red by design** (it reads `origin/main`, so no PR can approve its own pin change).
-3. A code owner reviews and merges via ruleset bypass. *(Or set `manifest-ref: HEAD` to turn green on PRs and rely solely on required `CODEOWNERS` review.)*
+**Updating a pinned test intentionally:** open one PR with the test edit and `pytest-pin pin <target>`. `pin-check` stays red by design (it reads `origin/main`) until a code owner reviews and merges via ruleset bypass. *(Or set `manifest-ref: HEAD` to rely solely on required `CODEOWNERS` review.)*
 
 <details>
 <summary><b>First-time setup checklist</b></summary>
 
-1. Pin your first critical tests locally (`pytest-pin pin ...`) and commit `.pytest-pin.json` to `main`.
+1. Pin your critical tests locally (`pytest-pin pin ...`) and commit `.pytest-pin.json` to `main`.
 2. Merge `.github/workflows/pytest-pin.yml` and `.github/CODEOWNERS` to `main`.
 3. Enable branch protection requiring `pin-check` and code-owner review.
 
 </details>
 
-## Why not just `CODEOWNERS` on `tests/contract/`?
+## Why not just `CODEOWNERS`?
 
-If your critical tests can live in their own directory, do that — it is simpler and also protects imports and same-file fixtures. `pytest-pin` is for critical tests that share files with ordinary ones, so adding sibling tests or reformatting needs no code-owner review.
+If critical tests live in their own directory (`tests/contract/`), `CODEOWNERS` alone is simpler and also covers imports and fixtures. `pytest-pin` is for critical tests mixed into normal test files — letting agents add sibling tests and reformat files without blocking on code-owner review.
+
+## Agent Skill
+
+Copy [`skills/pytest-pin/SKILL.md`](skills/pytest-pin/SKILL.md) into your coding agent's skills directory. It runs `pytest-pin check --manifest-ref origin/main` before commits and tells the agent to undo edits to pinned tests and fix the code instead.
 
 ## 15-second demo
 
 <details>
-<summary><b>Reproduce the demo locally from a fresh checkout</b></summary>
+<summary><b>Run the reproducible demo locally from this repo</b></summary>
 
 ```bash
 pip install -e . pytest
@@ -133,26 +128,22 @@ pytest-pin check
 
 </details>
 
-## Bundled Agent Skill
+## How it works
 
-Drop [`skills/pytest-pin/SKILL.md`](skills/pytest-pin/SKILL.md) into your coding agent's skills directory. It runs `pytest-pin check --manifest-ref origin/main` whenever tests fail or change, telling the agent to revert edits to pinned tests and fix the implementation instead.
-
-## How AST fingerprinting works
-
-Stdlib `ast` only — never imports or executes your tests. Hashes a version-independent canonical AST (tested across **Python 3.10–3.14**) covering signature, defaults, annotations, decorators, body, and nested definitions while ignoring comments, formatting, and line numbers.
+Uses Python's stdlib `ast` only — never imports or executes your tests. Fingerprints a version-independent canonical AST across **Python 3.10–3.14** (signature, defaults, annotations, decorators, body, nested defs) while ignoring comments, formatting, and line numbers.
 
 <details>
 <summary><b>Details: duplicate guards & same-file collection controls</b></summary>
 
 - **Duplicate / rebinding guard (`[duplicate]`):** catches duplicate definitions, conditional rebindings (`if`, loops, `with`, `try`, `match`), shadowing classes, `del`, and walrus (`:=`) rebindings.
 - **Same-file collection controls (`[changed]`):** covers enclosing class decorators/bases/`__init__`/`__new__`, module/class `pytestmark`/`__test__`/`pytest_generate_tests`, module `pytest_plugins`/`__getattr__`, import-time `pytest.skip`/`importorskip`/`raise`/`sys.exit`/`exec`/`eval`/`globals`/`locals`/`vars`/`sys.modules`/star imports, and import-time mutations of the pinned test or class.
-- Pre-existing controls (e.g. `pytestmark = pytest.mark.asyncio`) continue to verify until changed. Action defaults to Python 3.12 (`python-version` input overrides it).
+- Pre-existing controls (e.g. `pytestmark = pytest.mark.asyncio`) keep verifying until changed. Action parses with Python 3.12 by default (`python-version` overrides it).
 
 </details>
 
 ## What `pytest-pin` does NOT catch (Non-Goals)
 
-`pytest-pin` is a **cooperative policy guardrail**, not a zero-trust security boundary:
+`pytest-pin` is a **cooperative guardrail**, not a zero-trust security boundary:
 
 - **Hardcoded production returns** or **weak new unpinned tests**.
 - **Fixtures, helpers, `conftest.py`, plugins, or pytest config** (including same-file autouse fixtures / `setup_*` / `setUp*`).
@@ -163,8 +154,8 @@ Stdlib `ast` only — never imports or executes your tests. Hashes a version-ind
 
 ---
 
-**Not [`pytest-pinned`](https://pypi.org/project/pytest-pinned/):** `pytest-pinned` snapshots runtime output values; `pytest-pin` fingerprints the test function AST without running it.
+**Not [`pytest-pinned`](https://pypi.org/project/pytest-pinned/):** `pytest-pinned` snapshots runtime outputs; `pytest-pin` fingerprints test function ASTs without running them.
 
-**Roadmap:** **v0.1** (now) pins selected `pytest` functions · **v0.2** optional dependency tracking for shared helpers/fixtures.
+**Roadmap:** **v0.1** (now) pin selected `pytest` functions · **v0.2** optional helper/fixture dependency tracking.
 
-**Contributing & Security:** Open an issue or PR ([`SECURITY.md`](SECURITY.md) for in-scope bypass reports). Run `ruff check src tests && pytest -v`. Licensed under [MIT](LICENSE).
+**Contributing & Security:** Open an issue or PR ([`SECURITY.md`](SECURITY.md) for bypass reports). Run `ruff check src tests && pytest -v`. [MIT](LICENSE).
