@@ -15,6 +15,7 @@ These are documented limitations of function-level AST pinning, not security vul
 - Hardcoding expected outputs in production code to satisfy a pinned test.
 - Writing weak or vacuous *new* unpinned tests.
 - Altering behavior via shared fixtures (including autouse fixtures, `setup_*` functions, and unittest `setUp`/`setUpClass`/`setUpModule` in the same file), helpers, base-class contents, `conftest.py`, pytest plugins, or `pyproject.toml` / `pytest.ini`.
+- Changing imports in the test file, such as importing a stub instead of the real function or replacing the import with a local one.
 - Changing module-level variables referenced by a pinned test, such as an existing `@pytest.mark.skipif(FLAG)` or `parametrize("x", CASES)` decorator (not traced in v0.1).
 - Dynamic dispatch such as `getattr(pytest, "skip")(..., **kwargs)`, computed keyword arguments, or code executed indirectly at import time.
-- Repositories that do not protect `.pytest-pin.json`, `.github/workflows/`, or required status checks via `CODEOWNERS` and branch protection rulesets.
+- Repositories that do not protect `.pytest-pin.json`, `.github/workflows/`, `.github/CODEOWNERS`, or required status checks via `CODEOWNERS` and branch protection rulesets.

@@ -17,6 +17,6 @@ jobs:
           fetch-depth: 0
       # Pin to a full commit SHA when adopting in production:
       # uses: jayanthvee/pytest-pin@<full-40-char-sha>
-      - uses: jayanthvee/pytest-pin@v0.1.0
+      - uses: jayanthvee/pytest-pin@v0.1.1
         with:
           manifest-ref: origin/${{ github.base_ref }}

@@ -782,6 +782,35 @@ def test_manifest_ref_rejects_colons(tmp_path: Path, capsys, bad_ref: str) -> No
     assert "invalid git ref" in capsys.readouterr().err
 
 
+def _fail_check_after_weakening(tmp_path: Path, capsys, *check_args: str) -> str:
+    repo = _init_repo(tmp_path)
+    assert main(["--root", str(repo), "pin", "tests/test_billing.py::test_refund_contract"]) == 0
+    _git(repo, "add", ".pytest-pin.json")
+    _git(repo, "commit", "-m", "pin")
+    _git(repo, "branch", "base-main")
+    test_file = repo / "tests" / "test_billing.py"
+    test_file.write_text(
+        test_file.read_text(encoding="utf-8").replace("100 - 10 == 90", "True"), encoding="utf-8"
+    )
+    capsys.readouterr()
+    assert main(["--root", str(repo), "check", *check_args]) == 1
+    return capsys.readouterr().err
+
+
+def test_failure_advice_says_to_undo_the_test_edit_before_fixing_code(
+    tmp_path: Path, capsys
+) -> None:
+    advice = _fail_check_after_weakening(tmp_path, capsys).split("\n\n", 1)[1]
+    assert "Undo the change to the pinned test" in advice
+    assert advice.index("Undo") < advice.index("fix the implementation")
+    assert "stays red" not in advice  # a local check goes green once the pin is updated
+
+
+def test_failure_advice_explains_that_a_base_ref_check_stays_red(tmp_path: Path, capsys) -> None:
+    err = _fail_check_after_weakening(tmp_path, capsys, "--manifest-ref", "base-main")
+    assert "stays red until that update is on base-main" in err
+
+
 def test_readme_15_second_demo_works_from_a_fresh_checkout() -> None:
     readme = _readme_text()
     demo = readme.split("## 15-second demo", 1)[1].split("\n## ", 1)[0]
