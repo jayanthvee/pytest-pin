@@ -89,6 +89,12 @@ jobs:
 
 **Cold runner speed:** Zero dependencies and no `pip install` step — on a cold `ubuntu-latest` GitHub-hosted runner, the full `pin-check` job completes in **~5–8s** (0–2s for the `pytest-pin` action step itself).
 
+### Initial adoption (first-time setup)
+
+1. Pin your first critical tests locally (`pytest-pin pin ...`) and commit `.pytest-pin.json` to `main`.
+2. Merge `.github/workflows/pytest-pin.yml` and `.github/CODEOWNERS` to `main` and enable branch protection requiring the `pin-check` check and code-owner review.
+3. Future pull requests will automatically verify against `origin/main:.pytest-pin.json` (merging the manifest to `main` first avoids a bootstrap failure on the initial PR).
+
 ## How legitimate pin updates work
 
 1. Open a PR updating the test and `.pytest-pin.json` (`pytest-pin pin <target>`).
@@ -136,6 +142,10 @@ The Action parses your tests with Python 3.12 by default. If they use newer synt
 - **v0.3:** Additional language adapters (Jest/Vitest, Go, Rust) behind a shared manifest interface.
 - **v0.4:** Optional policy rule packs (e.g., Alembic/Postgres migration guards).
 - **v0.5:** Optional best-effort cross-model diff audit companion.
+
+## Contributing and feedback
+
+Bug reports, bypass cases within scope (see [SECURITY.md](SECURITY.md)), and real-world adoption feedback are welcome via [GitHub Issues](https://github.com/jayanthvee/pytest-pin/issues). Run `ruff check src tests && pytest -v` locally before opening a pull request.
 
 ## License
 
