@@ -16,7 +16,11 @@ Pin the contract tests that matter. Any PR that weakens, skips, deletes, or rena
 
 <br>
 
-![pytest-pin demo](https://raw.githubusercontent.com/jayanthvee/pytest-pin/main/assets/demo.gif)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jayanthvee/pytest-pin/main/assets/demo-dark.gif">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/jayanthvee/pytest-pin/main/assets/demo.gif">
+  <img alt="pytest-pin demo" src="https://raw.githubusercontent.com/jayanthvee/pytest-pin/main/assets/demo.gif">
+</picture>
 
 </div>
 
