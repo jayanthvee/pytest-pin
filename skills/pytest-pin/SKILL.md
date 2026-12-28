@@ -29,7 +29,7 @@ Unless the user has confirmed a contract change (step 5), never edit, skip (`@py
 
 4. **Exit 2: the check could not run** (for example, `origin/main` is not fetched or has no manifest). Report the error to the user.
 
-5. **If you think the product contract itself changed,** stop and tell the user which pinned test is affected, what behavior changed, and why the contract should be updated. Once the user confirms:
+5. **If you think the product contract itself changed,** stop and tell the user which pinned test is affected, what behavior changed, and why the contract should be updated. If you are running unattended, stop and leave that explanation in the PR description — do not modify the pinned test or `.pytest-pin.json` without approval. Once the user confirms:
    1. Update the test, run `pytest-pin pin <target>`, and put both changes in the same pull request.
    2. Expect `pytest-pin check --manifest-ref origin/main` to stay red on that pull request. It reads the old manifest until the update is merged, so do not try to turn it green.
    3. Tell the user that a code owner must review and merge it.
