@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "pins": [
+    {
+      "path": "tests/test_billing.py",
+      "qualname": "test_refund_contract",
+      "hash": "sha256:2fb9501353ba1b3d2524565d374bf5429ecdb2275c1c90b29d472eea5fe0c0b0",
+      "reason": "refunds cannot go negative"
+    }
+  ]
+}

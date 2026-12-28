@@ -1,0 +1,3 @@
+# Protect the pin manifest and workflow so coding agents cannot self-approve baseline updates.
+/.pytest-pin.json @your-org/maintainers
+/.github/workflows/pytest-pin.yml @your-org/maintainers

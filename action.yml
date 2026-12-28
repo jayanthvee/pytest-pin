@@ -1,0 +1,45 @@
+name: "pytest-pin"
+description: "Verify pinned pytest functions against the manifest on the trusted base branch."
+inputs:
+  manifest-ref:
+    description: "Trusted Git ref to read .pytest-pin.json from (default: origin/<base_ref>; required for events without a base branch)."
+    required: false
+    default: ""
+  manifest:
+    description: "Manifest path relative to repository root."
+    required: false
+    default: ".pytest-pin.json"
+  python-version:
+    description: "Python version to run pytest-pin with."
+    required: false
+    default: "3.12"
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Run trusted pytest-pin checker
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_REF: ${{ inputs.manifest-ref }}
+        INPUT_MANIFEST: ${{ inputs.manifest }}
+        BASE_REF: ${{ github.base_ref }}
+      run: |
+        WORKSPACE="$PWD"
+        cd "$ACTION_PATH/src"
+        REF="$INPUT_REF"
+        if [ -z "$REF" ] && [ -n "$BASE_REF" ]; then
+          REF="origin/$BASE_REF"
+        fi
+        if [ -z "$REF" ]; then
+          echo "::error title=pytest-pin::This event has no base branch; set the manifest-ref input to a trusted ref."
+          exit 2
+        fi
+        python -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from pytest_pin.cli import main; raise SystemExit(main(sys.argv[2:]))' \
+          "$ACTION_PATH/src" \
+          --root "$WORKSPACE" \
+          --manifest "$INPUT_MANIFEST" \
+          check --manifest-ref "$REF"
