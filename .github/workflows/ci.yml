@@ -16,6 +16,8 @@ jobs:
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -24,3 +26,13 @@ jobs:
       - run: pytest -v
       - name: Bundled demo manifest verifies on this Python version
         run: python -m pytest_pin --root examples/demo check
+      - name: Repository pinned self-tests verify on this Python version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_REF" ]; then
+            python -m pytest_pin check --manifest-ref "origin/$BASE_REF"
+          else
+            python -m pytest_pin check
+          fi

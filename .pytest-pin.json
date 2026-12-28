@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "pins": [
+    {
+      "path": "tests/test_pytest_pin.py",
+      "qualname": "test_ast_ignores_comments_and_formatting_but_catches_logic_and_decorators",
+      "hash": "sha256:3d9d7247028ca58b51c726522680f32bcb93241e14cdf2cd53ecaa45fd419fc8",
+      "reason": "core pin-check contract"
+    },
+    {
+      "path": "tests/test_pytest_pin.py",
+      "qualname": "test_full_pin_weaken_skip_rename_tamper_and_allow_flows",
+      "hash": "sha256:9d1d2c9fc07fdb9266a80675e95d1053423a3ec135c4488b4f25826fb6add2c1",
+      "reason": "core pin-check contract"
+    }
+  ]
+}

@@ -54,6 +54,8 @@ pytest-pin pin tests/test_auth.py::TestTenantIsolation::test_cross_tenant_denied
 pytest-pin list
 ```
 
+For parametrized tests reported by pytest as `tests/test_x.py::test_fn[case1]`, strip the `[case1]` suffix and pin the base function (`tests/test_x.py::test_fn`).
+
 Check locally:
 
 ```bash
@@ -101,7 +103,7 @@ Drop `skills/pytest-pin/SKILL.md` into your coding agent's skills directory. It 
 
 `pytest-pin` parses Python source using only the standard library `ast` module — it never imports or executes your test files. It hashes the normalized AST of the full function (signature, defaults, annotations, decorators including `@pytest.mark.skip` / `xfail` / `parametrize`, body, and nested definitions) while ignoring comments, blank lines, code formatting, and line numbers. Whitespace inside docstrings is ignored too, because formatters rewrite it; every other string counts exactly. The serialization is version-independent, so a pin created on Python 3.14 verifies on 3.10 CI and vice versa, as long as the older Python can parse the file. Tested on Python 3.10–3.14.
 
-If a pinned name is defined or rebound more than once in the same module or class — including conditional definitions/assignments inside `if`, loops, `with`, `try`, or `match`, a shadowing `class`, a deletion, or a walrus (`:=`) rebinding — `check` fails with `[duplicate]` and `pin` refuses, instead of silently hashing whichever definition Python keeps. A pin also covers the code in the same file that decides whether pytest runs the test at all:
+If a pinned name is defined or rebound more than once in the same module or class — including conditional definitions/assignments inside `if`, loops, `with`, `try`, or `match`, a shadowing `class`, a deletion, or a walrus (`:=`) rebinding — `check` fails with `[duplicate]` and `pin` refuses, instead of silently hashing whichever definition Python keeps. A pin also covers direct, statically recognizable collection controls in the same file:
 
 - decorators, base classes, and keywords of every enclosing class (nested classes included), and an `__init__`/`__new__` that would stop pytest collecting it;
 - module/class `pytestmark`, `__test__`, and `pytest_generate_tests`, plus module `pytest_plugins` and `__getattr__`;
@@ -119,6 +121,7 @@ The Action parses your tests with Python 3.12 by default. If they use newer synt
 - Cannot detect weak or vacuous *new* unpinned tests.
 - Cannot protect behavior altered through shared fixtures, helpers, `conftest.py`, pytest plugins, or pytest configuration. That includes autouse fixtures, `setup_*` functions, and unittest `setUp`/`setUpClass`/`setUpModule` in the same file, and code run by an imported module or a helper function.
 - Module-level variables referenced by an existing `@pytest.mark.skipif(FLAG)` decorator are not traced in v0.1: changing `FLAG` can skip a pinned test without changing the function's hash. The same goes for any other module-level name a pinned test uses, such as `CASES` in `@pytest.mark.parametrize("x", CASES)`, and for the contents of base classes.
+- Dynamic dispatch such as `getattr(pytest, "skip")(..., **kwargs)`, computed keyword arguments, or code executed indirectly at import time is not traced.
 - Cannot prove the original pinned test was correct.
 - Does not protect repositories without branch protection and `CODEOWNERS` on `.pytest-pin.json` and `.github/workflows/`.
 
