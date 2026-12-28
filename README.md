@@ -6,6 +6,8 @@ Built for Python repositories using coding agents (Claude Code, Cursor, Codex) w
 
 ## 15-second demo
 
+![pytest-pin demo: pin a contract test, catch an agent weakening it, revert and add an unpinned test](https://raw.githubusercontent.com/jayanthvee/pytest-pin/main/assets/demo.gif)
+
 Run from a fresh checkout of this repository after `pip install -e .`:
 
 ```bash
