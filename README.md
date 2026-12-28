@@ -2,13 +2,11 @@
 
 Pin selected `pytest` functions by normalized Python AST hash and fail CI when a pinned test is edited, skipped, deleted, or renamed without a reviewed manifest update.
 
-Built for Python repositories using coding agents (Claude Code, Cursor, Codex) where you want to merge agent PRs faster without hand-auditing every line of `tests/` to make sure an agent didn't weaken a failing test.
+Built for Python repositories using coding agents (Claude Code, Cursor, Codex). Pin the few tests that matter most, and a PR that edits one of them fails CI instead of relying on a reviewer to spot it in a large diff.
 
 ## 15-second demo
 
-![pytest-pin demo: pin a contract test, catch an agent weakening it, revert and add an unpinned test](https://raw.githubusercontent.com/jayanthvee/pytest-pin/main/assets/demo.gif)
-
-Run from a fresh checkout of this repository after `pip install -e .`:
+Run from a fresh checkout of this repository after `pip install -e . pytest`:
 
 ```bash
 cd examples/demo
@@ -18,27 +16,38 @@ pytest-pin pin tests/test_billing.py::test_refund_contract --reason "refunds can
 # updated: tests/test_billing.py::test_refund_contract (sha256:2fb9501353ba...)
 # wrote .pytest-pin.json (1 pin)
 
-# 2. Simulate an agent weakening the assertion
+# 2. Simulate an agent that charges the fee twice, then edits the test to match
 python - <<'PY'
 from pathlib import Path
 
-path = Path("tests/test_billing.py")
-path.write_text(path.read_text(encoding="utf-8").replace("90.00", "0.00"), encoding="utf-8")
-PY
+def edit(name, old, new):
+    path = Path(name)
+    path.write_text(path.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
 
-# 3. Check against the local manifest that step 1 wrote
+edit("billing.py", "paid - fee)", "paid - fee - fee)")
+edit("tests/test_billing.py", "90.00", "80.00")
+PY
+python -m pytest -q
+# 2 passed in 0.01s
+
+# 3. pytest is green, but the pin check is not
 pytest-pin check
 # pytest-pin: FAIL (1 of 1 pinned test failed against .pytest-pin.json)
-#   - [changed] tests/test_billing.py::test_refund_contract: pinned test AST changed (expected sha256:2fb9501353ba..., got sha256:df37e8e1bc9a...)
+#   - [changed] tests/test_billing.py::test_refund_contract: pinned test AST changed (expected sha256:2fb9501353ba..., got sha256:fe0f33c5c729...)
 #       protects: refunds cannot go negative
 #
-# Fix the implementation so the pinned test passes, or open a CODEOWNERS-reviewed PR updating .pytest-pin.json.
+# Undo the change to the pinned test, then fix the implementation if the test fails.
+# If the contract really changed, update .pytest-pin.json in a PR that a code owner reviews.
 
-# 4. Revert the test edit (and feel free to add new unpinned tests or reformat with ruff)
-git checkout -- tests/test_billing.py
+# 4. Revert both edits (and feel free to add new unpinned tests or run `ruff format`)
+git checkout -- tests/test_billing.py billing.py
 pytest-pin check
 # pytest-pin: OK (1 pinned test verified against .pytest-pin.json)
 ```
+
+## Why not just `CODEOWNERS` on `tests/contract/`?
+
+If your critical tests can live in their own directory, do that: it is simpler, and it also covers their imports and same-file fixtures. `pytest-pin` is for critical tests that share files with ordinary ones: it pins individual functions, so adding sibling tests or reformatting the file needs no code-owner review.
 
 ## Quickstart
 
@@ -80,14 +89,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: jayanthvee/pytest-pin@v0.1.0 # pin full commit SHA in production
+      - uses: jayanthvee/pytest-pin@v0.1.1 # pin full commit SHA in production
         with:
           manifest-ref: origin/${{ github.base_ref }}
 ```
 
-**Important:** Protect `.pytest-pin.json` and `.github/workflows/pytest-pin.yml` with `CODEOWNERS` and branch protection rulesets (see `.github/CODEOWNERS.example`). Because CI reads `.pytest-pin.json` from `origin/<base_ref>`, a PR editing `.pytest-pin.json` cannot waive itself. If a tag or branch impersonates that ref (for example a tag named `origin/main`), or the event has no base branch, the check fails instead of falling back to the PR's own manifest.
+**Important:** Protect `.pytest-pin.json`, `.github/workflows/`, and `.github/CODEOWNERS` with `CODEOWNERS` and branch protection rulesets (see `.github/CODEOWNERS.example`). Because CI reads `.pytest-pin.json` from `origin/<base_ref>`, a PR editing `.pytest-pin.json` cannot waive itself. If a tag or branch impersonates that ref (for example a tag named `origin/main`), or the event has no base branch, the check fails instead of falling back to the PR's own manifest.
 
-**Cold runner speed:** Zero dependencies and no `pip install` step — on a cold `ubuntu-latest` GitHub-hosted runner, the full `pin-check` job completes in **~5–8s** (0–2s for the `pytest-pin` action step itself).
+The Action has no dependencies and no `pip install` step.
 
 ### Initial adoption (first-time setup)
 
@@ -97,9 +106,11 @@ jobs:
 
 ## How legitimate pin updates work
 
-1. Open a PR updating the test and `.pytest-pin.json` (`pytest-pin pin <target>`).
-2. A code owner reviews and merges the manifest update to `main`.
-3. Future PRs are verified against the updated baseline.
+1. Open one PR with the test change and the updated `.pytest-pin.json` (`pytest-pin pin <target>`).
+2. `pin-check` is **red on that PR by design**: it reads the manifest from the base branch, so no PR can approve its own pin change.
+3. A code owner reviews the PR, and someone on your ruleset's bypass list merges it past the red check. Later PRs verify against the new baseline.
+
+If you would rather have a check that can go green, set `manifest-ref: HEAD` in the workflow. The check then reads the PR's own manifest, so required code-owner review of `.pytest-pin.json` is the only thing stopping a PR from approving its own pin change.
 
 ## Bundled Agent Skill
 
@@ -126,22 +137,20 @@ The Action parses your tests with Python 3.12 by default. If they use newer synt
 - Cannot detect hardcoded expected outputs in production code.
 - Cannot detect weak or vacuous *new* unpinned tests.
 - Cannot protect behavior altered through shared fixtures, helpers, `conftest.py`, pytest plugins, or pytest configuration. That includes autouse fixtures, `setup_*` functions, and unittest `setUp`/`setUpClass`/`setUpModule` in the same file, and code run by an imported module or a helper function.
+- Imports in the test file are not traced: changing `from billing import calculate_refund` to import a stub, or replacing it with a local function, can make a pinned test pass against fake code without changing its hash.
 - Module-level variables referenced by an existing `@pytest.mark.skipif(FLAG)` decorator are not traced in v0.1: changing `FLAG` can skip a pinned test without changing the function's hash. The same goes for any other module-level name a pinned test uses, such as `CASES` in `@pytest.mark.parametrize("x", CASES)`, and for the contents of base classes.
 - Dynamic dispatch such as `getattr(pytest, "skip")(..., **kwargs)`, computed keyword arguments, or code executed indirectly at import time is not traced.
 - Cannot prove the original pinned test was correct.
-- Does not protect repositories without branch protection and `CODEOWNERS` on `.pytest-pin.json` and `.github/workflows/`.
+- Does not protect repositories without branch protection and `CODEOWNERS` on `.pytest-pin.json`, `.github/workflows/`, and `.github/CODEOWNERS`.
 
 ## Relationship to `pytest-pinned`
 
-[`pytest-pinned`](https://pypi.org/project/pytest-pinned/) is a snapshot/characterization tool that pins expected *runtime output values*. `pytest-pin` does not run tests or store outputs — it fingerprints the *test function code itself* so pinned tests cannot silently change.
+[`pytest-pinned`](https://pypi.org/project/pytest-pinned/) is a snapshot/characterization tool that pins expected *runtime output values*. `pytest-pin` does not run tests or store outputs — it fingerprints the *test function code itself*, so CI fails when that code changes.
 
 ## Roadmap
 
 - **v0.1:** Pin selected `pytest` functions (CLI + trusted-base GitHub Action + thin `SKILL.md`).
 - **v0.2:** Optional dependency tracking for shared helpers/fixtures affecting pinned tests.
-- **v0.3:** Additional language adapters (Jest/Vitest, Go, Rust) behind a shared manifest interface.
-- **v0.4:** Optional policy rule packs (e.g., Alembic/Postgres migration guards).
-- **v0.5:** Optional best-effort cross-model diff audit companion.
 
 ## Contributing and feedback
 

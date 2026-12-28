@@ -154,10 +154,16 @@ def _cmd_check(args: argparse.Namespace) -> int:
         if f.pin.reason:
             print(f"      protects: {f.pin.reason}", file=sys.stderr)
     print(
-        "\nFix the implementation so the pinned test passes, or open a CODEOWNERS-reviewed "
-        f"PR updating {args.manifest}.",
+        "\nUndo the change to the pinned test, then fix the implementation if the test fails.\n"
+        f"If the contract really changed, update {args.manifest} in a PR that a code owner reviews.",
         file=sys.stderr,
     )
+    if args.manifest_ref is not None:
+        print(
+            f"This check reads the manifest from {args.manifest_ref}, so it stays red until that "
+            f"update is on {args.manifest_ref}.",
+            file=sys.stderr,
+        )
     return 1
 
 
