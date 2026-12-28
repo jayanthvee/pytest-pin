@@ -1,3 +1,4 @@
 /.pytest-pin.json @jayanthvee
+/.github/CODEOWNERS @jayanthvee
 /.github/workflows/ @jayanthvee
 /action.yml @jayanthvee
