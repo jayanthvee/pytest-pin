@@ -1,10 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Documentation:** narrowed the top-line claim to direct edits of pinned test functions and recognized same-file controls; removed a contradiction around reviewed manifest updates and documented base-ref versus head-manifest modes.
+- **Demo:** replaced the stylized animation with a cropped, scaled capture of real terminal output. The raw MP4 is included in `assets/`.
+
 ## v0.1.1 (2026-12-28)
 
 - **Failure message:** `check` now says to undo the change to the pinned test before fixing the implementation. With `--manifest-ref`, it also explains that the check stays red until the manifest update is on that ref.
 - **Agent skill:** Covers a pinned test that fails while the check passes, says to undo test edits first, and explains the expected red check on a contract-change PR.
-- **Demo:** Breaks the implementation and weakens the test together, so pytest passes and `pytest-pin check` fails. Removed the demo GIF, which did not show real output.
+- **Demo:** Breaks the implementation and weakens the test together, so pytest passes and `pytest-pin check` fails.
 - **Docs:** Corrected the steps for updating a pin, listed imports as a non-goal, and widened `CODEOWNERS.example` to cover all workflows and `CODEOWNERS` itself.
 
 ## v0.1.0 (2026-12-28)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 15-second pytest-pin demo. Works in a temporary copy, so the checkout is never touched.
+# Short pytest-pin demo. Works in a temporary copy, so the checkout is never touched.
 # DEMO_PAUSE sets the seconds between steps (default 2.3, use 0 for tests).
 set -euo pipefail
 

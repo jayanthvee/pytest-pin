@@ -1,4 +1,4 @@
-"""Minimal demo tests matching the 15-second README walkthrough."""
+"""Minimal demo tests matching the README walkthrough."""
 
 from decimal import Decimal
 
