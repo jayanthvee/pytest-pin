@@ -5,6 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pytest-pin"
 version = "0.1.1"
+authors = [{ name = "Jayanth Vasupilli" }]
 description = "Pin selected pytest functions by AST hash and fail CI when pinned tests are changed, skipped, deleted, or renamed."
 readme = "README.md"
 license = "MIT"

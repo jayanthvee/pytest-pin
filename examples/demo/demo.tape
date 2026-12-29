@@ -1,4 +1,4 @@
-# Records the 15-second demo with https://github.com/charmbracelet/vhs
+# Records the executable demo with https://github.com/charmbracelet/vhs
 # Run from the repository root, with pytest-pin on PATH:
 #   vhs examples/demo/demo.tape
 Output demo.gif

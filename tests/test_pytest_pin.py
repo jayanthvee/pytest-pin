@@ -811,9 +811,9 @@ def test_failure_advice_explains_that_a_base_ref_check_stays_red(tmp_path: Path,
     assert "stays red until that update is on base-main" in err
 
 
-def test_readme_15_second_demo_works_from_a_fresh_checkout() -> None:
+def test_readme_demo_works_from_a_fresh_checkout() -> None:
     readme = _readme_text()
-    demo = readme.split("## 15-second demo", 1)[1].split("\n## ", 1)[0]
+    demo = readme.split("## Terminal demo (11.5 seconds)", 1)[1].split("\n## ", 1)[0]
     assert "cd examples/demo" in demo
     assert "pytest-pin check" in demo
     assert "--manifest-ref" not in demo

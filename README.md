@@ -4,7 +4,7 @@
 
 ### Stop coding agents from editing tests to make CI pass.
 
-Pin the contract tests that matter. Any PR that weakens, skips, deletes, or renames a pinned test fails CI — while new tests and formatting stay green.
+Pin the contract tests that matter. CI fails when a PR edits, skips, deletes, or renames a pinned test function — or directly changes a recognized same-file collection control. New unpinned tests and formatting stay green.
 
 [![CI](https://github.com/jayanthvee/pytest-pin/actions/workflows/ci.yml/badge.svg)](https://github.com/jayanthvee/pytest-pin/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/pytest-pin)](https://pypi.org/project/pytest-pin/)
@@ -16,11 +16,9 @@ Pin the contract tests that matter. Any PR that weakens, skips, deletes, or rena
 
 <br>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jayanthvee/pytest-pin/main/assets/demo-dark.gif">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/jayanthvee/pytest-pin/main/assets/demo.gif">
-  <img alt="pytest-pin demo" src="https://raw.githubusercontent.com/jayanthvee/pytest-pin/main/assets/demo.gif">
-</picture>
+![pytest-pin catches a weakened pinned test in a real terminal](https://raw.githubusercontent.com/jayanthvee/pytest-pin/main/assets/demo.gif)
+
+<sub>Real terminal recording, cropped and scaled to GIF. <a href="https://raw.githubusercontent.com/jayanthvee/pytest-pin/main/assets/demo-raw.mp4">Raw recording (MP4, 11.5 s)</a>.</sub>
 
 </div>
 
@@ -34,7 +32,6 @@ Pin the contract tests that matter. Any PR that weakens, skips, deletes, or rena
 | Adding `@pytest.mark.skip`, `@pytest.mark.xfail`, or `pytestmark` skip | Running `ruff format` / `black` or editing comments |
 | Deleting, renaming, or `git mv`-moving a pinned test | Editing unpinned tests in the same file |
 | Shadowing or rebinding a pinned name (`if True: def test_x`, `del`, `:=`) | Moving lines up/down or reflowing docstrings |
-| Editing `.pytest-pin.json` inside a PR (ignored under `--manifest-ref origin/main`) | Updating `.pytest-pin.json` via a `CODEOWNERS`-reviewed PR |
 
 ## Quickstart
 
@@ -68,9 +65,11 @@ jobs:
           manifest-ref: origin/${{ github.base_ref }}
 ```
 
-Runs isolated (`python -I`) with **zero dependencies** and reads `.pytest-pin.json` from `origin/<base_ref>`, so no PR can waive itself. Protect `.pytest-pin.json`, `.github/workflows/`, and `.github/CODEOWNERS` with [`CODEOWNERS`](.github/CODEOWNERS.example) + branch protection.
+Runs isolated (`python -I`) with **zero dependencies** and, in the default mode, reads `.pytest-pin.json` from `origin/<base_ref>`. A PR cannot make that check green by editing `.pytest-pin.json` alone. Protect `.pytest-pin.json`, `.github/workflows/`, and `.github/CODEOWNERS` with [`CODEOWNERS`](.github/CODEOWNERS.example) + branch protection.
 
-**Updating a pinned test intentionally:** open one PR with the test edit and `pytest-pin pin <target>`. `pin-check` stays red by design (it reads `origin/main`) until a code owner reviews and merges via ruleset bypass. *(Or set `manifest-ref: HEAD` to rely solely on required `CODEOWNERS` review.)*
+**Updating a pinned test intentionally:** open one PR with the test edit and `pytest-pin pin <target>`. In the default base-ref mode, `pin-check` stays red by design because it reads the old manifest; it clears on later PRs once the update is on `origin/main`. A code owner reviews the update, and someone permitted to bypass required checks merges it (usually through a ruleset bypass role).
+
+If your rules forbid bypassing required checks, set `manifest-ref: HEAD`. The check then reads the manifest in that PR and can pass before approval, so branch protection and required `CODEOWNERS` review are the actual gate. Do not use that mode without those protections.
 
 <details>
 <summary><b>First-time setup checklist</b></summary>
@@ -89,7 +88,7 @@ If critical tests live in their own directory (`tests/contract/`), `CODEOWNERS` 
 
 Copy [`skills/pytest-pin/SKILL.md`](skills/pytest-pin/SKILL.md) into your coding agent's skills directory. It runs `pytest-pin check --manifest-ref origin/main` before commits and tells the agent to undo edits to pinned tests and fix the code instead.
 
-## 15-second demo
+## Terminal demo (11.5 seconds)
 
 <details>
 <summary><b>Run the reproducible demo locally from this repo</b></summary>
